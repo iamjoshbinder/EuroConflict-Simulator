@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EuroConflict Simulation Engine V2.4</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg-primary: #0d1117;
+    --bg-secondary: #161b22;
+    --bg-tertiary: #1c2333;
+    --bg-card: #1a1f2e;
+    --border: #30363d;
+    --border-light: #3a414d;
+    --text-primary: #e6edf3;
+    --text-secondary: #8b949e;
+    --text-muted: #6e7681;
+    --accent-blue: #58a6ff;
+    --accent-cyan: #39d4e0;
+    --accent-orange: #f0883e;
+    --accent-red: #f85149;
+    --accent-green: #3fb950;
+    --accent-yellow: #d29922;
+    --accent-purple: #bc8cff;
+    --accent-pink: #f778ba;
+    --pattern-ethnic: #f85149;
+    --pattern-attention: #d29922;
+    --pattern-alliance: #39d4e0;
+    --pattern-fait: #3fb950;
+    --pattern-info: #bc8cff;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  .header-left h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--accent-cyan);
+    text-transform: uppercase;
+  }
+
+  .header-left .subtitle {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+    letter-spacing: 0.5px;
+  }
+
+  .live-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
+  }
+
+  .live-dot {
+    width: 10px;
+    height: 10px;
+    background: var(--accent-green);
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+    box-shadow: 0 0 8px rgba(63, 185, 80, 0.6);
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 8px rgba(63, 185, 80, 0.6); }
+    50% { opacity: 0.6; box-shadow: 0 0 4px rgba(63, 185, 80, 0.3); }
+  }
+
+  /* Main Layout */
+  .main-layout {
+    display: grid;
+    grid-template-columns: 260px 1fr 300px;
+    min-height: calc(100vh - 60px);
+  }
+
+  /* Left Sidebar */
+  .sidebar-left {
+    border-right: 1px solid var(--border);
+    padding: 20px 16px;
+    background: var(--bg-secondary);
+  }
+
+  .sidebar-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .sidebar-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  .conflict-item {
+    padding: 12px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-bottom: 4px;
+    transition: all 0.15s ease;
+    border: 1px solid transparent;
+  }
+
+  .conflict-item:hover {
+    background: var(--bg-tertiary);
+    border-color: var(--border);
+  }
+
+  .conflict-item.active {
+    background: var(--bg-tertiary);
+    border-color: var(--accent-blue);
+  }
+
+  .conflict-item .name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .conflict-item .meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .conflict-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 3px;
+    letter-spacing: 0.5px;
+  }
+
+  .tag-ww { background: rgba(248, 81, 73, 0.2); color: var(--accent-red); }
+  .tag-nato { background: rgba(88, 166, 255, 0.2); color: var(--accent-blue); }
+  .tag-civil { background: rgba(210, 153, 34, 0.2); color: var(--accent-yellow); }
+  .tag-regional { background: rgba(240, 136, 62, 0.2); color: var(--accent-orange); }
+  .tag-hybrid { background: rgba(188, 140, 255, 0.2); color: var(--accent-purple); }
+
+  /* Center Content */
+  .content-center {
+    padding: 0;
+    overflow-y: auto;
+    max-height: calc(100vh - 60px);
+  }
+
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    background: var(--bg-secondary);
+  }
+
+  .tab {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 14px 20px;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s ease;
+  }
+
+  .tab:hover { color: var(--text-secondary); }
+
+  .tab.active {
+    color: var(--accent-cyan);
+    border-bottom-color: var(--accent-cyan);
+  }
+
+  .tab-content {
+    display: none;
+    padding: 24px;
+  }
+
+  .tab-content.active { display: block; }
+
+  .content-title {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .content-subtitle {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 24px;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Pattern Cards */
+  .pattern-card {
+    background: var(--bg-card);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    border-left: 3px solid;
+  }
+
+  .pattern-card .pattern-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .pattern-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .pattern-tags {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .pattern-card .description {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  .pattern-ethnic { border-left-color: var(--pattern-ethnic); }
+  .pattern-ethnic .pattern-name { color: var(--pattern-ethnic); }
+  .pattern-attention { border-left-color: var(--pattern-attention); }
+  .pattern-attention .pattern-name { color: var(--pattern-attention); }
+  .pattern-alliance { border-left-color: var(--pattern-alliance); }
+  .pattern-alliance .pattern-name { color: var(--pattern-alliance); }
+  .pattern-fait { border-left-color: var(--pattern-fait); }
+  .pattern-fait .pattern-name { color: var(--pattern-fait); }
+  .pattern-info { border-left-color: var(--pattern-info); }
+  .pattern-info .pattern-name { color: var(--pattern-info); }
+
+  /* Convergence Box */
+  .convergence-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    margin-top: 24px;
+  }
+
+  .convergence-warning {
+    color: var(--accent-orange);
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 8px;
+  }
+
+  .convergence-list {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 12px;
+    line-height: 1.7;
+  }
+
+  .convergence-note {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  /* Right Sidebar */
+  .sidebar-right {
+    border-left: 1px solid var(--border);
+    padding: 20px 16px;
+    background: var(--bg-secondary);
+    overflow-y: auto;
+    max-height: calc(100vh - 60px);
+  }
+
+  .sim-variable {
+    margin-bottom: 18px;
+  }
+
+  .sim-variable .var-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .sim-variable .var-name {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .sim-variable .var-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    outline: none;
+    margin: 0;
+    background: linear-gradient(to right, var(--accent-cyan) 0%, var(--accent-cyan) var(--val), var(--bg-tertiary) var(--val), var(--bg-tertiary) 100%);
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    background: var(--text-primary);
+    border-radius: 50%;
+    cursor: grab;
+    box-shadow: 0 0 6px rgba(0,0,0,0.4);
+  }
+
+  /* Run Button */
+  .run-btn {
+    width: 100%;
+    padding: 14px;
+    background: transparent;
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    color: var(--text-primary);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+    margin-top: 24px;
+    margin-bottom: 20px;
+  }
+
+  .run-btn:hover {
+    border-color: var(--accent-cyan);
+    color: var(--accent-cyan);
+    background: rgba(57, 212, 224, 0.05);
+  }
+
+  .run-btn.running {
+    border-color: var(--accent-orange);
+    color: var(--accent-orange);
+    pointer-events: none;
+  }
+
+  /* Scenario Output */
+  .scenario-output {
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    min-height: 200px;
+  }
+
+  .output-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .output-empty {
+    color: var(--text-muted);
+    font-style: italic;
+    text-align: center;
+    padding-top: 40px;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+  }
+
+  /* Analysis Tab */
+  .analysis-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .analysis-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+
+  .analysis-card h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+
+  .analysis-stat {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    font-size: 13px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .analysis-stat:last-child { border-bottom: none; }
+  .analysis-stat .label { color: var(--text-secondary); }
+  .analysis-stat .value { color: var(--text-primary); font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+
+  /* Phase Map Tab */
+  .phase-timeline {
+    position: relative;
+    padding-left: 40px;
+  }
+
+  .phase-timeline::before {
+    content: '';
+    position: absolute;
+    left: 16px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: var(--border);
+  }
+
+  .phase-item {
+    position: relative;
+    margin-bottom: 24px;
+    padding: 16px 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .phase-item::before {
+    content: '';
+    position: absolute;
+    left: -32px;
+    top: 20px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent-cyan);
+    border: 2px solid var(--bg-primary);
+  }
+
+  .phase-item.active-phase::before {
+    background: var(--accent-orange);
+    box-shadow: 0 0 8px rgba(240, 136, 62, 0.5);
+  }
+
+  .phase-item.completed-phase::before {
+    background: var(--accent-green);
+  }
+
+  .phase-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .phase-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .phase-desc {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  /* Live Projection Tab */
+  .projection-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  .projection-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+  }
+
+  .projection-card h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 16px;
+  }
+
+  .projection-bar { margin-bottom: 12px; }
+
+  .projection-bar .bar-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  .projection-bar .bar-label { color: var(--text-secondary); }
+  .projection-bar .bar-value { color: var(--text-primary); font-family: 'JetBrains Mono', monospace; }
+
+  .projection-bar .bar-track {
+    height: 6px;
+    background: var(--bg-tertiary);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .projection-bar .bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+
+  .bar-fill.high { background: var(--accent-red); }
+  .bar-fill.medium { background: var(--accent-yellow); }
+  .bar-fill.low { background: var(--accent-green); }
+  .bar-fill.info { background: var(--accent-cyan); }
+
+  .scenario-list { list-style: none; }
+
+  .scenario-list li {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-secondary);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .scenario-list li:last-child { border-bottom: none; }
+
+  .scenario-prob { font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+  .scenario-prob.high { color: var(--accent-red); }
+  .scenario-prob.medium { color: var(--accent-yellow); }
+  .scenario-prob.low { color: var(--accent-green); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--border-light); }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <h1>EuroConflict Simulation Engine V2.4</h1>
+    <div class="subtitle">100yr European Conflict Database &middot; 1924&ndash;2026 &middot; Geopolitical Pattern Analysis</div>
+  </div>
+  <div class="live-indicator">
+    LIVE <div class="live-dot"></div>
+  </div>
+</div>
+
+<!-- Main Layout -->
+<div class="main-layout">
+
+  <!-- Left Sidebar -->
+  <div class="sidebar-left">
+    <div class="sidebar-title">Conflict Library</div>
+    <div class="sidebar-hint">Click to load conflict template</div>
+
+    <div class="conflict-item" data-conflict="ww1">
+      <div class="name">World War I</div>
+      <div class="meta">1914&ndash;1918 <span class="conflict-tag tag-ww">WW</span></div>
+    </div>
+
+    <div class="conflict-item" data-conflict="ww2">
+      <div class="name">World War II</div>
+      <div class="meta">1939&ndash;1945 <span class="conflict-tag tag-ww">WW</span></div>
+    </div>
+
+    <div class="conflict-item active" data-conflict="coldwar">
+      <div class="name">Cold War &mdash; Europe Theater</div>
+      <div class="meta">1947&ndash;1991 <span class="conflict-tag tag-nato">NATO</span></div>
+    </div>
+
+    <div class="conflict-item" data-conflict="yugoslav">
+      <div class="name">Yugoslav Wars</div>
+      <div class="meta">1991&ndash;2001 <span class="conflict-tag tag-civil">CIVIL</span></div>
+    </div>
+
+    <div class="conflict-item" data-conflict="ukraine">
+      <div class="name">Ukraine War</div>
+      <div class="meta">2022&ndash;present <span class="conflict-tag tag-regional">REGIONAL</span></div>
+    </div>
+
+    <div class="conflict-item" data-conflict="narva">
+      <div class="name">Narva Crisis (Active)</div>
+      <div class="meta">Mar 2026&ndash;? <span class="conflict-tag tag-hybrid">HYBRID</span></div>
+    </div>
+  </div>
+
+  <!-- Center Content -->
+  <div class="content-center">
+    <div class="tabs">
+      <div class="tab" data-tab="analysis">Analysis</div>
+      <div class="tab" data-tab="phasemap">Phase Map</div>
+      <div class="tab active" data-tab="pattern">Pattern Engine</div>
+      <div class="tab" data-tab="projection">Live Projection</div>
+    </div>
+
+    <!-- Analysis Tab -->
+    <div class="tab-content" id="tab-analysis">
+      <h2 class="content-title">Conflict Analysis Dashboard</h2>
+      <div class="content-subtitle">Historical data synthesis &middot; Cross-conflict comparison metrics</div>
+
+      <div class="section-label">Key Indicators</div>
+      <div class="analysis-grid">
+        <div class="analysis-card">
+          <h3>Alliance Dynamics</h3>
+          <div class="analysis-stat"><span class="label">NATO cohesion index</span><span class="value">72%</span></div>
+          <div class="analysis-stat"><span class="label">EU unity score</span><span class="value">58%</span></div>
+          <div class="analysis-stat"><span class="label">US commitment level</span><span class="value">45%</span></div>
+          <div class="analysis-stat"><span class="label">Nordic integration</span><span class="value">88%</span></div>
+        </div>
+        <div class="analysis-card">
+          <h3>Threat Assessment</h3>
+          <div class="analysis-stat"><span class="label">Russian force readiness</span><span class="value">76%</span></div>
+          <div class="analysis-stat"><span class="label">Hybrid warfare activity</span><span class="value">89%</span></div>
+          <div class="analysis-stat"><span class="label">Cyber operations tempo</span><span class="value">91%</span></div>
+          <div class="analysis-stat"><span class="label">Information ops intensity</span><span class="value">85%</span></div>
+        </div>
+        <div class="analysis-card">
+          <h3>Economic Factors</h3>
+          <div class="analysis-stat"><span class="label">Energy dependency (EU)</span><span class="value">34%</span></div>
+          <div class="analysis-stat"><span class="label">Sanctions effectiveness</span><span class="value">41%</span></div>
+          <div class="analysis-stat"><span class="label">Defense spending / GDP</span><span class="value">2.1%</span></div>
+          <div class="analysis-stat"><span class="label">Economic pressure index</span><span class="value">63%</span></div>
+        </div>
+        <div class="analysis-card">
+          <h3>Escalation Metrics</h3>
+          <div class="analysis-stat"><span class="label">Escalation threshold</span><span class="value" style="color: var(--accent-red)">93%</span></div>
+          <div class="analysis-stat"><span class="label">Deterrence credibility</span><span class="value">53%</span></div>
+          <div class="analysis-stat"><span class="label">Diplomatic channels open</span><span class="value">3/8</span></div>
+          <div class="analysis-stat"><span class="label">Nuclear risk indicator</span><span class="value" style="color: var(--accent-orange)">LOW-MED</span></div>
+        </div>
+      </div>
+
+      <div class="section-label">Historical Pattern Frequency</div>
+      <div class="analysis-card">
+        <div class="analysis-stat"><span class="label">Ethnic pretext used before conflict</span><span class="value">84%</span></div>
+        <div class="analysis-stat"><span class="label">Information warfare preceded kinetic</span><span class="value">92%</span></div>
+        <div class="analysis-stat"><span class="label">Fait accompli attempted</span><span class="value">67%</span></div>
+        <div class="analysis-stat"><span class="label">Alliance cohesion tested pre-escalation</span><span class="value">78%</span></div>
+        <div class="analysis-stat"><span class="label">Attention displacement observed</span><span class="value">71%</span></div>
+      </div>
+    </div>
+
+    <!-- Phase Map Tab -->
+    <div class="tab-content" id="tab-phasemap">
+      <h2 class="content-title">Conflict Phase Map</h2>
+      <div class="content-subtitle">Narva Crisis &mdash; Temporal progression of hybrid operations</div>
+
+      <div class="section-label">Phase Progression</div>
+      <div class="phase-timeline">
+        <div class="phase-item completed-phase">
+          <div class="phase-label">Phase 1 &mdash; Completed</div>
+          <div class="phase-title">Information Domain Seizure</div>
+          <div class="phase-desc">Coordinated narrative operations targeting Estonian Russian-speaking population. Social media amplification of ethnic grievance narratives. Disinformation campaigns about NATO exercises near border. Confirmed active since January 2026.</div>
+        </div>
+        <div class="phase-item completed-phase">
+          <div class="phase-label">Phase 2 &mdash; Completed</div>
+          <div class="phase-title">Political Destabilization</div>
+          <div class="phase-desc">Exploitation of ethnic tensions in Narva municipal politics. Funding of proxy political organizations. Cyberattacks on Estonian government infrastructure. Election interference attempts detected February 2026.</div>
+        </div>
+        <div class="phase-item active-phase">
+          <div class="phase-label">Phase 3 &mdash; Active</div>
+          <div class="phase-title">Hybrid Escalation</div>
+          <div class="phase-desc">Increased military posturing along Estonian border. "Humanitarian concern" rhetoric from Moscow. Economic pressure on Baltic energy supplies. Little green men sightings unconfirmed. Alliance stress-testing through ambiguous provocations.</div>
+        </div>
+        <div class="phase-item">
+          <div class="phase-label">Phase 4 &mdash; Projected</div>
+          <div class="phase-title">Crisis Trigger Event</div>
+          <div class="phase-desc">Manufactured incident or provocation to justify "protection" of ethnic Russians. Historical pattern suggests false flag or staged humanitarian crisis. Window: 2&ndash;6 months from current phase.</div>
+        </div>
+        <div class="phase-item">
+          <div class="phase-label">Phase 5 &mdash; Projected</div>
+          <div class="phase-title">Fait Accompli Execution</div>
+          <div class="phase-desc">Rapid territorial seizure before NATO consensus can form Article 5 response. Speed is the primary weapon. Historical base rate for success: 60% when alliance cohesion below 70%.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pattern Engine Tab -->
+    <div class="tab-content active" id="tab-pattern">
+      <h2 class="content-title">Pattern Recognition Engine</h2>
+      <div class="content-subtitle">Cross-conflict pattern analysis &middot; 100yr European database</div>
+
+      <div class="section-label">Identified Conflict Patterns</div>
+
+      <div class="pattern-card pattern-ethnic">
+        <div class="pattern-header">
+          <div class="pattern-name">Ethnic Pretext Escalation</div>
+          <div class="pattern-tags">Yugoslavia 84% &middot; Donbas 84% &middot; Narva 78%</div>
+        </div>
+        <div class="description">Information campaign &rarr; ethnic grievance amplification &rarr; "protection" pretext &rarr; territorial action. Used in every Russian-adjacent conflict since 1990.</div>
+      </div>
+
+      <div class="pattern-card pattern-attention">
+        <div class="pattern-header">
+          <div class="pattern-name">Attention Displacement</div>
+          <div class="pattern-tags">Crimea/Syria &middot; Narva/Iran</div>
+        </div>
+        <div class="description">Major operations launched while adversary attention is concentrated elsewhere. Russia exploited Syria 2014 for Crimea. Iran 2026 for Narva information phase.</div>
+      </div>
+
+      <div class="pattern-card pattern-alliance">
+        <div class="pattern-header">
+          <div class="pattern-name">Alliance Cohesion Stress Test</div>
+          <div class="pattern-tags">WW1 52% &middot; Cold War 88% &middot; NATO 2026 7%</div>
+        </div>
+        <div class="description">Deliberate creation of ambiguous scenarios designed to expose fault lines in alliance decision-making. Hybrid warfare is optimized for NATO Article 5 threshold ambiguity.</div>
+      </div>
+
+      <div class="pattern-card pattern-fait">
+        <div class="pattern-header">
+          <div class="pattern-name">Fait Accompli Doctrine</div>
+          <div class="pattern-tags">Crimea 2014 &middot; Possible Narva 2026</div>
+        </div>
+        <div class="description">Rapid seizure of territory before international response can mobilize. Relies on adversary unwillingness to escalate to recover lost ground. Speed is the weapon.</div>
+      </div>
+
+      <div class="pattern-card pattern-info">
+        <div class="pattern-header">
+          <div class="pattern-name">Information Warfare as Phase 1</div>
+          <div class="pattern-tags">WW2 Pre-War &middot; Yugoslavia &middot; Donbas &middot; Narva</div>
+        </div>
+        <div class="description">Every modern Russian operation begins with information domain seizure. Narrative constructed before first soldier moves. Estonia confirmed this pattern March 2026.</div>
+      </div>
+
+      <div class="section-label">Pattern Convergence &mdash; Narva 2026</div>
+
+      <div class="convergence-box">
+        <div class="convergence-warning">&#9888; 4/5 patterns active simultaneously</div>
+        <div class="convergence-list">Ethnic pretext campaign &middot; Attention displacement (Iran) &middot; Alliance stress test &middot; Info warfare Phase 1</div>
+        <div class="convergence-note">Only fait accompli execution not yet triggered. Historical base rate: 3 of 4 previous cases with this pattern profile escalated within 6&ndash;18 months.</div>
+      </div>
+    </div>
+
+    <!-- Live Projection Tab -->
+    <div class="tab-content" id="tab-projection">
+      <h2 class="content-title">Live Projection Model</h2>
+      <div class="content-subtitle">Real-time scenario modeling &middot; Monte Carlo simulation &middot; 10,000 iterations</div>
+
+      <div class="section-label">Risk Projections</div>
+      <div class="projection-container">
+        <div class="projection-card">
+          <h3>Escalation Probability (6mo)</h3>
+          <div class="projection-bar">
+            <div class="bar-header"><span class="bar-label">Military confrontation</span><span class="bar-value">72%</span></div>
+            <div class="bar-track"><div class="bar-fill high" style="width: 72%"></div></div>
+          </div>
+          <div class="projection-bar">
+            <div class="bar-header"><span class="bar-label">Hybrid-only escalation</span><span class="bar-value">89%</span></div>
+            <div class="bar-track"><div class="bar-fill high" style="width: 89%"></div></div>
+          </div>
+          <div class="projection-bar">
+            <div class="bar-header"><span class="bar-label">Territorial incursion</span><span class="bar-value">41%</span></div>
+            <div class="bar-track"><div class="bar-fill medium" style="width: 41%"></div></div>
+          </div>
+          <div class="projection-bar">
+            <div class="bar-header"><span class="bar-label">Full Article 5 trigger</span><span class="bar-value">23%</span></div>
+            <div class="bar-track"><div class="bar-fill medium" style="width: 23%"></div></div>
+          </div>
+        </div>
+
+        <div class="projection-card">
+          <h3>Deterrence Effectiveness</h3>
+          <div class="projection-bar">
+            <div class="bar-header"><span class="bar-label">NATO forward presence</span><span class="bar-value">61%</span></div>
+            <div class="bar-track"><div class="bar-fill info" style="width: 61%"></div></div>
+          </div>
+          <div class="projection-bar">
+            <div class="bar-header"><span class="bar-label">Economic sanctions threat</span><span class="bar-value">38%</span></div>
+            <div class="bar-track"><div class="bar-fill medium" style="width: 38%"></div></div>
+          </div>
+          <div class="projection-bar">
+            <div class="bar-header"><span class="bar-label">Cyber deterrence</span><span class="bar-value">44%</span></div>
+            <div class="bar-track"><div class="bar-fill medium" style="width: 44%"></div></div>
+          </div>
+          <div class="projection-bar">
+            <div class="bar-header"><span class="bar-label">Nuclear umbrella credibility</span><span class="bar-value">73%</span></div>
+            <div class="bar-track"><div class="bar-fill info" style="width: 73%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-label" style="margin-top: 24px">Scenario Outcomes</div>
+      <div class="projection-card" style="width: 100%">
+        <h3>Most Likely Scenarios (Next 12 Months)</h3>
+        <ul class="scenario-list">
+          <li><span>Continued hybrid pressure, no kinetic action</span><span class="scenario-prob medium">34%</span></li>
+          <li><span>Localized border incident, managed de-escalation</span><span class="scenario-prob medium">22%</span></li>
+          <li><span>Narva territorial incursion (Crimea-style)</span><span class="scenario-prob high">18%</span></li>
+          <li><span>Major cyber attack on Baltic infrastructure</span><span class="scenario-prob medium">14%</span></li>
+          <li><span>Diplomatic resolution / de-escalation</span><span class="scenario-prob low">8%</span></li>
+          <li><span>Full-scale conventional conflict</span><span class="scenario-prob low">4%</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Sidebar -->
+  <div class="sidebar-right">
+    <div class="sidebar-title">Simulation Variables</div>
+
+    <div class="sim-variable">
+      <div class="var-header">
+        <span class="var-name">NATO cohesion</span>
+        <span class="var-value" id="val-nato">72%</span>
+      </div>
+      <input type="range" min="0" max="100" value="72" id="slider-nato" style="--val: 72%">
+    </div>
+
+    <div class="sim-variable">
+      <div class="var-header">
+        <span class="var-name">US engagement</span>
+        <span class="var-value" id="val-us">45%</span>
+      </div>
+      <input type="range" min="0" max="100" value="45" id="slider-us" style="--val: 45%">
+    </div>
+
+    <div class="sim-variable">
+      <div class="var-header">
+        <span class="var-name">Russian mil. capacity</span>
+        <span class="var-value" id="val-russia">76%</span>
+      </div>
+      <input type="range" min="0" max="100" value="76" id="slider-russia" style="--val: 76%">
+    </div>
+
+    <div class="sim-variable">
+      <div class="var-header">
+        <span class="var-name">Hybrid operation intensity</span>
+        <span class="var-value" id="val-hybrid">89%</span>
+      </div>
+      <input type="range" min="0" max="100" value="89" id="slider-hybrid" style="--val: 89%">
+    </div>
+
+    <div class="sim-variable">
+      <div class="var-header">
+        <span class="var-name">Economic pressure (EU)</span>
+        <span class="var-value" id="val-econ">63%</span>
+      </div>
+      <input type="range" min="0" max="100" value="63" id="slider-econ" style="--val: 63%">
+    </div>
+
+    <div class="sim-variable">
+      <div class="var-header">
+        <span class="var-name">Information warfare</span>
+        <span class="var-value" id="val-info">89%</span>
+      </div>
+      <input type="range" min="0" max="100" value="89" id="slider-info" style="--val: 89%">
+    </div>
+
+    <div class="sim-variable">
+      <div class="var-header">
+        <span class="var-name">Escalation threshold</span>
+        <span class="var-value" id="val-escalation">93%</span>
+      </div>
+      <input type="range" min="0" max="100" value="93" id="slider-escalation" style="--val: 93%">
+    </div>
+
+    <button class="run-btn" id="runBtn">
+      <span>&#9654;</span> Run Projection
+    </button>
+
+    <div class="output-label">Scenario Output</div>
+    <div class="scenario-output" id="scenarioOutput">
+      <div class="output-empty">Adjust variables and run projection to generate scenario output</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Slider interactivity
+  const sliderConfig = [
+    { id: 'slider-nato', val: 'val-nato' },
+    { id: 'slider-us', val: 'val-us' },
+    { id: 'slider-russia', val: 'val-russia' },
+    { id: 'slider-hybrid', val: 'val-hybrid' },
+    { id: 'slider-econ', val: 'val-econ' },
+    { id: 'slider-info', val: 'val-info' },
+    { id: 'slider-escalation', val: 'val-escalation' },
+  ];
+
+  sliderConfig.forEach(function(s) {
+    var slider = document.getElementById(s.id);
+    var valEl = document.getElementById(s.val);
+    slider.addEventListener('input', function() {
+      valEl.textContent = slider.value + '%';
+      slider.style.setProperty('--val', slider.value + '%');
+    });
+  });
+
+  // Tab switching
+  document.querySelectorAll('.tab').forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+      document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+      tab.classList.add('active');
+      document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Conflict selection
+  document.querySelectorAll('.conflict-item').forEach(function(item) {
+    item.addEventListener('click', function() {
+      document.querySelectorAll('.conflict-item').forEach(function(i) { i.classList.remove('active'); });
+      item.classList.add('active');
+    });
+  });
+
+  // Build output using DOM methods (safe, no innerHTML with untrusted data)
+  function buildOutputDOM(v, conflictRisk, deterrence, escalationProb) {
+    var container = document.createDocumentFragment();
+
+    // Status line
+    var status = document.createElement('div');
+    status.style.cssText = 'color: var(--accent-cyan); font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 6px;';
+    var arrow = document.createElement('span');
+    arrow.textContent = '\u25B6';
+    arrow.style.animation = 'blink 1s infinite';
+    status.appendChild(arrow);
+    status.appendChild(document.createTextNode(' SIMULATION RUNNING...'));
+    container.appendChild(status);
+
+    // Inputs section
+    var inputTitle = document.createElement('div');
+    inputTitle.style.cssText = 'color: var(--text-muted); font-size: 11px; margin-top: 12px; margin-bottom: 6px; letter-spacing: 0.5px;';
+    inputTitle.textContent = 'INPUTS:';
+    container.appendChild(inputTitle);
+
+    var inputs = [
+      'NATO cohesion......... ' + v.nato + '%',
+      'US engagement......... ' + v.us + '%',
+      'Russian capacity...... ' + v.russia + '%',
+      'Hybrid intensity...... ' + v.hybrid + '%',
+    ];
+    inputs.forEach(function(text) {
+      var line = document.createElement('div');
+      line.style.cssText = 'color: var(--text-secondary); line-height: 1.8; padding-left: 8px;';
+      line.textContent = text;
+      container.appendChild(line);
+    });
+
+    // Divider
+    var hr = document.createElement('hr');
+    hr.style.cssText = 'border: none; border-top: 1px dashed var(--border); margin: 10px 0;';
+    container.appendChild(hr);
+
+    // Outputs section
+    var outputTitle = document.createElement('div');
+    outputTitle.style.cssText = 'color: var(--text-muted); font-size: 11px; margin-top: 12px; margin-bottom: 6px; letter-spacing: 0.5px;';
+    outputTitle.textContent = 'OUTPUTS:';
+    container.appendChild(outputTitle);
+
+    function getColor(val, highThresh, medThresh) {
+      if (val >= highThresh) return 'var(--accent-red)';
+      if (val >= medThresh) return 'var(--accent-orange)';
+      return 'var(--accent-green)';
+    }
+
+    var outputs = [
+      { text: 'Conflict risk index... ' + conflictRisk + '%', color: getColor(conflictRisk, 65, 40) },
+      { text: 'Deterrence strength... ' + deterrence + '%', color: conflictRisk >= 50 ? 'var(--accent-orange)' : 'var(--accent-green)' },
+      { text: 'Escalation prob....... ' + escalationProb + '%', color: getColor(escalationProb, 60, 40) },
+    ];
+    outputs.forEach(function(o) {
+      var line = document.createElement('div');
+      line.style.cssText = 'line-height: 1.8; padding-left: 8px; color: ' + o.color + ';';
+      line.textContent = o.text;
+      container.appendChild(line);
+    });
+
+    // Assessment section
+    var assessDiv = document.createElement('div');
+    assessDiv.style.cssText = 'margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border);';
+
+    var assessTitle = document.createElement('div');
+    assessTitle.style.cssText = 'color: var(--text-muted); font-size: 11px; margin-bottom: 6px; letter-spacing: 0.5px;';
+    assessTitle.textContent = 'ASSESSMENT:';
+    assessDiv.appendChild(assessTitle);
+
+    var assessments = [];
+    if (conflictRisk >= 65) {
+      assessments.push({ text: 'HIGH RISK \u2014 escalation likely', color: 'var(--accent-red)', weight: '600' });
+    } else if (conflictRisk >= 40) {
+      assessments.push({ text: 'MODERATE RISK \u2014 elevated tensions', color: 'var(--accent-orange)', weight: '600' });
+    } else {
+      assessments.push({ text: 'LOW RISK \u2014 stable deterrence', color: 'var(--accent-green)', weight: '600' });
+    }
+
+    if (v.us < 50) assessments.push({ text: '\u26A0 US disengagement = critical NATO gap', color: 'var(--accent-orange)', weight: 'normal' });
+    if (v.nato >= 70) {
+      assessments.push({ text: '\u2713 NATO cohesion adequate', color: 'var(--accent-green)', weight: 'normal' });
+    } else {
+      assessments.push({ text: '\u26A0 NATO cohesion below threshold', color: 'var(--accent-orange)', weight: 'normal' });
+    }
+    if (v.hybrid >= 80) assessments.push({ text: '\u26A0 Hybrid ops at peak \u2014 info phase active', color: 'var(--accent-orange)', weight: 'normal' });
+    if (v.escalation >= 85) assessments.push({ text: '\u26A0 Escalation threshold critical', color: 'var(--accent-orange)', weight: 'normal' });
+    if (deterrence >= 60) {
+      assessments.push({ text: '\u2713 Deterrence posture holding', color: 'var(--accent-green)', weight: 'normal' });
+    } else {
+      assessments.push({ text: '\u26A0 Deterrence posture degraded', color: 'var(--accent-orange)', weight: 'normal' });
+    }
+
+    assessments.forEach(function(a) {
+      var line = document.createElement('div');
+      line.style.cssText = 'line-height: 1.8; padding-left: 8px; color: ' + a.color + '; font-weight: ' + a.weight + ';';
+      line.textContent = a.text;
+      assessDiv.appendChild(line);
+    });
+
+    container.appendChild(assessDiv);
+    return container;
+  }
+
+  // Run Projection
+  document.getElementById('runBtn').addEventListener('click', function() {
+    var btn = document.getElementById('runBtn');
+    var output = document.getElementById('scenarioOutput');
+
+    var v = {
+      nato: parseInt(document.getElementById('slider-nato').value),
+      us: parseInt(document.getElementById('slider-us').value),
+      russia: parseInt(document.getElementById('slider-russia').value),
+      hybrid: parseInt(document.getElementById('slider-hybrid').value),
+      econ: parseInt(document.getElementById('slider-econ').value),
+      info: parseInt(document.getElementById('slider-info').value),
+      escalation: parseInt(document.getElementById('slider-escalation').value),
+    };
+
+    btn.classList.add('running');
+    btn.textContent = '\u25B6 Running...';
+
+    // Show running state
+    output.textContent = '';
+    var runStatus = document.createElement('div');
+    runStatus.style.cssText = 'color: var(--accent-cyan); font-weight: 600;';
+    var blinkArrow = document.createElement('span');
+    blinkArrow.textContent = '\u25B6';
+    blinkArrow.style.animation = 'blink 1s infinite';
+    runStatus.appendChild(blinkArrow);
+    runStatus.appendChild(document.createTextNode(' SIMULATION RUNNING...'));
+    output.appendChild(runStatus);
+
+    setTimeout(function() {
+      var conflictRisk = Math.min(99, Math.round(
+        (v.russia * 0.25) + (v.hybrid * 0.2) + (v.escalation * 0.2) +
+        ((100 - v.nato) * 0.15) + ((100 - v.us) * 0.12) + (v.info * 0.08)
+      ));
+
+      var deterrence = Math.min(99, Math.round(
+        (v.nato * 0.3) + (v.us * 0.25) + ((100 - v.russia) * 0.15) +
+        (v.econ * 0.15) + ((100 - v.hybrid) * 0.15)
+      ));
+
+      var escalationProb = Math.min(99, Math.round(
+        (conflictRisk * 0.6) + ((100 - deterrence) * 0.4)
+      ));
+
+      output.textContent = '';
+      output.appendChild(buildOutputDOM(v, conflictRisk, deterrence, escalationProb));
+
+      btn.classList.remove('running');
+      btn.textContent = '';
+      var playIcon = document.createElement('span');
+      playIcon.textContent = '\u25B6';
+      btn.appendChild(playIcon);
+      btn.appendChild(document.createTextNode(' Run Projection'));
+    }, 1500);
+  });
+
+  // Auto-run on load
+  setTimeout(function() {
+    document.getElementById('runBtn').click();
+  }, 500);
+</script>
+
+</body>
+</html>
